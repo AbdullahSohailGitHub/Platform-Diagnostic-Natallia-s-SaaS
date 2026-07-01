@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Platform Diagnostic — Hassan Karim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0F1A;
+    --panel:#0F1728;
+    --panel2:#141F35;
+    --text:#E7EDF6;
+    --muted:#8CA0B8;
+    --muted2:#5E7089;
+    --teal:#2FD9C4;
+    --teal-dim:#1B7A6D;
+    --amber:#F2A93B;
+    --line:rgba(255,255,255,0.09);
+    --line-soft:rgba(255,255,255,0.05);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:0 32px;}
+
+  /* ---------- Grid backdrop ---------- */
+  .grid-bg{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(var(--line-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+    background-size:56px 56px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 20%, black 40%, transparent 100%);
+    pointer-events:none;
+  }
+
+  /* ---------- Top bar ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,15,26,0.86);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;max-width:1040px;margin:0 auto;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px rgba(47,217,196,0.15);}
+  .brand-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;letter-spacing:0.01em;}
+  .brand-sub{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;letter-spacing:0.04em;}
+  .topbar-cta{
+    font-size:13px;color:var(--text);text-decoration:none;
+    border:1px solid var(--line);padding:9px 16px;border-radius:6px;
+    font-family:'JetBrains Mono',monospace;transition:border-color .2s,background .2s;
+    white-space:nowrap;
+  }
+  .topbar-cta:hover{border-color:var(--teal-dim);background:rgba(47,217,196,0.06);}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;overflow:hidden;padding:96px 0 72px;border-bottom:1px solid var(--line);}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal);
+    letter-spacing:0.06em;text-transform:uppercase;margin-bottom:28px;
+    border:1px solid var(--teal-dim);padding:6px 12px;border-radius:20px;
+    background:rgba(47,217,196,0.05);
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:blink 1.8s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.25;}}
+
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:clamp(34px,5vw,54px);
+    font-weight:600;
+    line-height:1.12;
+    letter-spacing:-0.01em;
+    max-width:760px;
+    margin-bottom:22px;
+  }
+  h1 em{font-style:normal;color:var(--teal);}
+  .hero-sub{font-size:17px;color:var(--muted);max-width:580px;margin-bottom:40px;}
+  .hero-sub strong{color:var(--text);font-weight:500;}
+
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:64px;}
+  .btn-primary{
+    font-family:'JetBrains Mono',monospace;font-size:13.5px;
+    background:var(--teal);color:#052823;padding:13px 22px;border-radius:6px;
+    text-decoration:none;font-weight:600;letter-spacing:0.01em;
+    transition:transform .15s,box-shadow .2s;
+    box-shadow:0 0 0 0 rgba(47,217,196,0.4);
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px -4px rgba(47,217,196,0.35);}
+  .btn-secondary{
+    font-family:'JetBrains Mono',monospace;font-size:13.5px;
+    color:var(--text);padding:13px 22px;border-radius:6px;border:1px solid var(--line);
+    text-decoration:none;transition:border-color .2s,background .2s;
+  }
+  .btn-secondary:hover{border-color:var(--muted2);background:rgba(255,255,255,0.03);}
+
+  /* ---------- Monitor trace (signature element) ---------- */
+  .monitor{
+    position:relative;border:1px solid var(--line);border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    padding:0;overflow:hidden;
+  }
+  .monitor-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 20px;border-bottom:1px solid var(--line);
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted2);
+    letter-spacing:0.04em;text-transform:uppercase;
+  }
+  .monitor-head .status{color:var(--teal);display:flex;align-items:center;gap:6px;}
+  .monitor-head .status .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:blink 1.6s ease-in-out infinite;}
+  .monitor svg{display:block;width:100%;height:auto;}
+  .trace-path{
+    fill:none;stroke:var(--teal);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+    filter:drop-shadow(0 0 6px rgba(47,217,196,0.45));
+    stroke-dasharray:1400;
+    stroke-dashoffset:1400;
+    animation:draw 3.4s ease-in-out infinite;
+  }
+  @keyframes draw{
+    0%{stroke-dashoffset:1400;}
+    55%{stroke-dashoffset:0;}
+    100%{stroke-dashoffset:-1400;}
+  }
+  .monitor-grid-line{stroke:var(--line-soft);stroke-width:1;}
+
+  /* ---------- Section shell ---------- */
+  section{padding:76px 0;border-bottom:1px solid var(--line);}
+  .section-label{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted2);
+    letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line);}
+  h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(24px,3.2vw,32px);font-weight:600;max-width:600px;margin-bottom:14px;letter-spacing:-0.01em;}
+  .section-intro{color:var(--muted);max-width:560px;font-size:15.5px;margin-bottom:44px;}
+
+  /* ---------- Diagnostic readout rows ---------- */
+  .readout{border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .readout-row{
+    display:grid;grid-template-columns:20px 1fr auto;gap:18px;align-items:start;
+    padding:22px 24px;border-bottom:1px solid var(--line);
+    transition:background .2s;
+  }
+  .readout-row:last-child{border-bottom:none;}
+  .readout-row:hover{background:rgba(255,255,255,0.015);}
+  .pulse{width:8px;height:8px;border-radius:50%;margin-top:6px;position:relative;flex-shrink:0;}
+  .pulse.amber{background:var(--amber);}
+  .pulse.amber::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--amber);opacity:0.5;animation:ping 2.2s ease-out infinite;}
+  @keyframes ping{0%{transform:scale(0.6);opacity:0.6;}100%{transform:scale(2.1);opacity:0;}}
+  .readout-title{font-family:'Space Grotesk',sans-serif;font-size:16.5px;font-weight:500;margin-bottom:6px;}
+  .readout-desc{font-size:14px;color:var(--muted);max-width:480px;}
+  .readout-tag{
+    font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber);
+    border:1px solid rgba(242,169,59,0.35);background:rgba(242,169,59,0.06);
+    padding:5px 10px;border-radius:20px;white-space:nowrap;letter-spacing:0.02em;
+  }
+
+  /* ---------- Case study cards ---------- */
+  .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .case-card{
+    border:1px solid var(--line);border-radius:10px;padding:26px 22px;
+    background:var(--panel);text-decoration:none;color:var(--text);
+    display:flex;flex-direction:column;gap:14px;transition:border-color .2s,transform .2s;
+  }
+  .case-card:hover{border-color:var(--teal-dim);transform:translateY(-2px);}
+  .case-index{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:0.04em;}
+  .case-name{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:600;}
+  .case-desc{font-size:13.5px;color:var(--muted);flex:1;}
+  .case-link{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal);display:flex;align-items:center;gap:6px;}
+  .case-link svg{width:12px;height:12px;}
+
+  /* ---------- Lab panel / stack ---------- */
+  .stack-groups{display:grid;grid-template-columns:1fr 1fr;gap:28px;}
+  .stack-group{border:1px solid var(--line);border-radius:10px;padding:22px 22px 20px;background:var(--panel);}
+  .stack-group h3{
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted2);
+    text-transform:uppercase;letter-spacing:0.06em;margin-bottom:16px;
+  }
+  .tag-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .tag{
+    font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text);
+    border:1px solid var(--line);padding:7px 12px;border-radius:6px;background:rgba(255,255,255,0.015);
+  }
+
+  /* ---------- Process ---------- */
+  .process{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+  .process-step{position:relative;padding-top:8px;}
+  .process-num{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal);
+    margin-bottom:14px;display:block;
+  }
+  .process-step h3{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:500;margin-bottom:8px;}
+  .process-step p{font-size:14px;color:var(--muted);}
+  .process-line{position:absolute;top:6px;left:38px;right:-20px;height:1px;background:var(--line);}
+
+  /* ---------- CTA footer ---------- */
+  .cta{
+    position:relative;padding:88px 0;text-align:center;overflow:hidden;
+  }
+  .cta h2{margin:0 auto 16px;max-width:560px;}
+  .cta-sub{color:var(--muted);max-width:460px;margin:0 auto 40px;font-size:15.5px;}
+  .cta-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:56px;}
+  .footer-links{
+    display:flex;justify-content:center;gap:28px;flex-wrap:wrap;
+    font-family:'JetBrains Mono',monospace;font-size:13px;
+  }
+  .footer-links a{color:var(--muted);text-decoration:none;transition:color .2s;}
+  .footer-links a:hover{color:var(--teal);}
+  .footer-note{margin-top:56px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted2);}
+
+  @media (max-width:760px){
+    .wrap{padding:0 20px;}
+    .topbar{padding:16px 20px;}
+    .cases{grid-template-columns:1fr;}
+    .stack-groups{grid-template-columns:1fr;}
+    .process{grid-template-columns:1fr;}
+    .process-line{display:none;}
+    .readout-row{grid-template-columns:16px 1fr;}
+    .readout-tag{grid-column:2;margin-top:8px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <div class="brand-name">Hassan Karim</div>
+        <div class="brand-sub">FULL-STACK &amp; AI SYSTEMS ENGINEER</div>
+      </div>
+    </div>
+    <a class="topbar-cta" href="#audit">Request free audit →</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="grid-bg"></div>
+  <div class="wrap" style="position:relative;">
+    <div class="kicker"><span class="dot"></span>Platform diagnostic — prepared for Natallia</div>
+    <h1>Your platform is live.<br>Let's read its <em>vitals</em> before we touch a line of code.</h1>
+    <p class="hero-sub">A free technical audit of your AI-powered healthcare &amp; operations SaaS — backend architecture, RAG pipeline, role-based access, and performance — before any commitment. <strong>No guesswork, just a clear readout of what's healthy and what needs attention.</strong></p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="#audit">Start with the free audit</a>
+      <a class="btn-secondary" href="https://hassankhan32.vercel.app/" target="_blank" rel="noopener">View portfolio ↗</a>
+    </div>
+
+    <div class="monitor">
+      <div class="monitor-head">
+        <span>platform_scan.trace — live read</span>
+        <span class="status"><span class="dot"></span>signal stable</span>
+      </div>
+      <svg viewBox="0 0 1000 180" preserveAspectRatio="none">
+        <line class="monitor-grid-line" x1="0" y1="45" x2="1000" y2="45"></line>
+        <line class="monitor-grid-line" x1="0" y1="90" x2="1000" y2="90"></line>
+        <line class="monitor-grid-line" x1="0" y1="135" x2="1000" y2="135"></line>
+        <path class="trace-path" d="M0,90 L120,90 L145,90 L160,30 L180,150 L200,60 L220,90 L340,90 L365,90 L385,20 L405,160 L425,50 L445,90 L560,90 L585,90 L605,35 L625,155 L645,55 L665,90 L790,90 L815,90 L835,25 L855,158 L875,45 L895,90 L1000,90"></path>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="audit">
+  <div class="wrap">
+    <div class="section-label">Diagnostic readout</div>
+    <h2>Five systems, one audit</h2>
+    <p class="section-intro">Based on your scope, here's where I'd start looking — the areas most likely holding back an AI-powered SaaS at your stage, and what I'd check in each.</p>
+
+    <div class="readout">
+      <div class="readout-row">
+        <div class="pulse amber"></div>
+        <div>
+          <div class="readout-title">AI layer — OpenAI integration &amp; RAG</div>
+          <div class="readout-desc">Retrieval quality, prompt structure, document chunking strategy, and where the pipeline is likely burning tokens or latency without adding accuracy.</div>
+        </div>
+        <div class="readout-tag">needs review</div>
+      </div>
+      <div class="readout-row">
+        <div class="pulse amber"></div>
+        <div>
+          <div class="readout-title">Backend — FastAPI &amp; Python services</div>
+          <div class="readout-desc">Endpoint design, query performance, async handling, and whether the service boundaries still make sense as the platform has grown.</div>
+        </div>
+        <div class="readout-tag">needs review</div>
+      </div>
+      <div class="readout-row">
+        <div class="pulse amber"></div>
+        <div>
+          <div class="readout-title">Access &amp; data — RBAC, multi-tenant, HIPAA</div>
+          <div class="readout-desc">Role-based dashboards, permission boundaries between tenants, and data handling patterns that matter for a healthcare-adjacent product.</div>
+        </div>
+        <div class="readout-tag">needs review</div>
+      </div>
+      <div class="readout-row">
+        <div class="pulse amber"></div>
+        <div>
+          <div class="readout-title">Frontend — React &amp; Next.js</div>
+          <div class="readout-desc">Rendering strategy, state management around live data, and any drift between what the UI shows and what the backend actually enforces.</div>
+        </div>
+        <div class="readout-tag">needs review</div>
+      </div>
+      <div class="readout-row">
+        <div class="pulse amber"></div>
+        <div>
+          <div class="readout-title">Performance &amp; maintainability</div>
+          <div class="readout-desc">Slow queries, N+1 patterns, missing indexes, and documentation gaps that make the codebase harder to hand off or scale.</div>
+        </div>
+        <div class="readout-tag">needs review</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-label">Prior diagnostics</div>
+    <h2>Platforms I've worked inside</h2>
+    <p class="section-intro">Healthcare, enterprise SaaS, and dashboard-heavy products with the same shape of problem: live systems that need to keep running while they get better.</p>
+
+    <div class="cases">
+      <a class="case-card" href="https://www.lybrate.com/" target="_blank" rel="noopener">
+        <div class="case-index">01 / HEALTHCARE</div>
+        <div class="case-name">Lybrate</div>
+        <div class="case-desc">Healthcare &amp; consultation platform — patient-facing workflows, provider dashboards, and the access-control patterns that come with clinical data.</div>
+        <div class="case-link">lybrate.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg></div>
+      </a>
+      <a class="case-card" href="https://ensek.com/" target="_blank" rel="noopener">
+        <div class="case-index">02 / ENTERPRISE</div>
+        <div class="case-name">ENSEK</div>
+        <div class="case-desc">Enterprise SaaS platform — multi-tenant architecture and the backend structure that keeps a growing customer base isolated and stable.</div>
+        <div class="case-link">ensek.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg></div>
+      </a>
+      <a class="case-card" href="https://trackhero.com/" target="_blank" rel="noopener">
+        <div class="case-index">03 / ANALYTICS</div>
+        <div class="case-name">TrackHero</div>
+        <div class="case-desc">Analytics &amp; dashboard platform — role-based views, data pipelines, and the kind of performance tuning that matters at real usage volume.</div>
+        <div class="case-link">trackhero.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-label">Lab panel</div>
+    <h2>Tools I'd bring to your stack</h2>
+    <p class="section-intro">Matched to what you're already running, so nothing needs to be rebuilt just to be improved.</p>
+
+    <div class="stack-groups">
+      <div class="stack-group">
+        <h3>Frontend</h3>
+        <div class="tag-row">
+          <span class="tag">React</span>
+          <span class="tag">Next.js</span>
+          <span class="tag">TypeScript</span>
+          <span class="tag">JavaScript</span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <h3>Backend &amp; data</h3>
+        <div class="tag-row">
+          <span class="tag">Python</span>
+          <span class="tag">FastAPI</span>
+          <span class="tag">Django</span>
+          <span class="tag">Node.js</span>
+          <span class="tag">.NET</span>
+          <span class="tag">PostgreSQL</span>
+          <span class="tag">REST API</span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <h3>AI &amp; document processing</h3>
+        <div class="tag-row">
+          <span class="tag">OpenAI API</span>
+          <span class="tag">RAG</span>
+          <span class="tag">Document processing</span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <h3>Platform &amp; access</h3>
+        <div class="tag-row">
+          <span class="tag">AWS</span>
+          <span class="tag">Stripe</span>
+          <span class="tag">Multi-tenant</span>
+          <span class="tag">Role-based access</span>
+          <span class="tag">HIPAA</span>
+          <span class="tag">Admin dashboard</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-label">How the audit works</div>
+    <h2>Three steps, no commitment</h2>
+
+    <div class="process">
+      <div class="process-step">
+        <div class="process-line"></div>
+        <span class="process-num">01</span>
+        <h3>Access &amp; review</h3>
+        <p>You share read access to the parts of the codebase you're comfortable with. I go through the FastAPI backend, the AI/RAG layer, and the dashboard logic directly.</p>
+      </div>
+      <div class="process-step">
+        <div class="process-line"></div>
+        <span class="process-num">02</span>
+        <h3>Findings</h3>
+        <p>A plain-language readout of what's slowing things down, what's fragile, and what's already solid — no jargon, just what I'd actually fix first.</p>
+      </div>
+      <div class="process-step">
+        <span class="process-num">03</span>
+        <h3>Your call</h3>
+        <p>You decide what to act on and whether to bring me in. The audit stands on its own either way.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" style="border-bottom:none;">
+  <div class="grid-bg"></div>
+  <div class="wrap" style="position:relative;">
+    <div class="section-label" style="justify-content:center;">Get started</div>
+    <h2 style="margin-left:auto;margin-right:auto;">Send over access, I'll send back the readout</h2>
+    <p class="cta-sub">Natallia — happy to start whenever works for you. The audit is free, and there's no pressure to continue past it.</p>
+    <div class="cta-actions">
+      <a class="btn-primary" href="https://hassankhan32.vercel.app/" target="_blank" rel="noopener">View portfolio ↗</a>
+      <a class="btn-secondary" href="https://github.com/hasankhn1" target="_blank" rel="noopener">View GitHub ↗</a>
+    </div>
+    <div class="footer-links">
+      <a href="https://hassankhan32.vercel.app/" target="_blank" rel="noopener">Portfolio</a>
+      <a href="https://github.com/hasankhn1" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.lybrate.com/" target="_blank" rel="noopener">Lybrate</a>
+      <a href="https://ensek.com/" target="_blank" rel="noopener">ENSEK</a>
+      <a href="https://trackhero.com/" target="_blank" rel="noopener">TrackHero</a>
+    </div>
+    <div class="footer-note">HASSAN KARIM — FULL-STACK &amp; AI SYSTEMS ENGINEER</div>
+  </div>
+</section>
+
+</body>
+</html>
